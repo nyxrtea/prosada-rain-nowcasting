@@ -149,7 +149,3 @@ Kelompok 11 :
 - Anisa Khaynun Najwa
 - Danisa Ariatna Putri
 - Al Zahra Mayluna
-
-## Lisensi
-
-[Pilih lisensi, mis. MIT untuk kode. Periksa ketentuan penggunaan data AWS dan Himawari-9 sebelum membagikan data.]
