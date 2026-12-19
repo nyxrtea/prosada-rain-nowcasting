@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>PROSADA - Prakiraan Hujan Jawa Timur</title>
+<meta name="description" content="Nowcasting hujan 10-60 menit di 10 stasiun AWS Jawa Timur dengan CNN-LSTM dan ANFIS.">
+<script>
+  (function () {
+    var t = 'light';
+    try { t = localStorage.getItem('prosada.theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="home.css?v=6">
+</head>
+<body>
+<div class="home-bg" aria-hidden="true"></div>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Beranda PROSADA">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <circle class="sun" cx="28" cy="13" r="6"/>
+      <path class="cloud" d="M11 33h17a6.5 6.5 0 0 0 .8-12.95A9 9 0 0 0 11.6 21.2 6 6 0 0 0 11 33z"/>
+    </svg>
+    <div class="brand-text"><h1>PROSADA</h1><p>nowcasting hujan · jawa timur</p></div>
+  </a>
+  <nav class="topbar-right nav" aria-label="Navigasi">
+    <a class="navlink" href="#cara">Cara kerja</a>
+    <a class="navlink" href="#algoritma">Algoritma</a>
+    <a class="btn btn-primary btn-sm" href="dashboard.html">Buka dashboard</a>
+    <button class="icon-btn" id="btnTheme" aria-label="Ganti tema" type="button">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path id="themeIc" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
+    </button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="hero-home">
+    <div>
+      <p class="eyebrow">Nowcasting · 10–60 menit</p>
+      <h2>Prakiraan hujan jangka pendek untuk Jawa Timur.</h2>
+      <p class="lead">Dari data stasiun cuaca otomatis (AWS) dan citra satelit Himawari-9, memperkirakan kelas hujan setiap 10 menit untuk satu jam ke depan di 10 stasiun.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="dashboard.html">Buka dashboard</a>
+        <a class="btn btn-ghost" href="#cara">Pelajari cara kerjanya</a>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 360 290" role="img" aria-label="Ilustrasi awan, matahari, dan hujan">
+        <circle cx="185" cy="140" r="118" fill="var(--primary-soft)"/>
+        <circle cx="185" cy="140" r="86" fill="none" stroke="var(--border-strong)" stroke-dasharray="2 7" stroke-linecap="round"/>
+        <circle cx="262" cy="86" r="36" fill="var(--c-act)"/><g class="rays" stroke="var(--c-act)" stroke-width="5" stroke-linecap="round" style="transform-origin:262px 86px"><line x1="262" y1="38" x2="262" y2="24" transform="rotate(0 262 86)"/><line x1="262" y1="38" x2="262" y2="24" transform="rotate(45 262 86)"/><line x1="262" y1="38" x2="262" y2="24" transform="rotate(90 262 86)"/><line x1="262" y1="38" x2="262" y2="24" transform="rotate(135 262 86)"/><line x1="262" y1="38" x2="262" y2="24" transform="rotate(180 262 86)"/><line x1="262" y1="38" x2="262" y2="24" transform="rotate(225 262 86)"/><line x1="262" y1="38" x2="262" y2="24" transform="rotate(270 262 86)"/><line x1="262" y1="38" x2="262" y2="24" transform="rotate(315 262 86)"/></g>
+        <g id="cl-sm"><circle cx="86" cy="108" r="18"/><circle cx="108" cy="98" r="24"/><circle cx="132" cy="110" r="16"/><rect x="68" y="108" width="80" height="20" rx="10"/></g>
+        <use href="#cl-sm" fill="var(--border-strong)" stroke="var(--border-strong)" stroke-width="4"/><use href="#cl-sm" fill="var(--surface-2)"/>
+        <g id="cl-lg"><circle cx="142" cy="166" r="36"/><circle cx="192" cy="146" r="48"/><circle cx="238" cy="172" r="30"/><rect x="106" y="170" width="162" height="34" rx="17"/></g>
+        <use href="#cl-lg" fill="var(--border-strong)" stroke="var(--border-strong)" stroke-width="5"/><use href="#cl-lg" fill="var(--surface)"/>
+        <g stroke="var(--c-pred)" stroke-width="5" stroke-linecap="round"><line class="drop" x1="128" y1="222" x2="123" y2="238" style="animation-delay:0s"/><line class="drop" x1="158" y1="222" x2="153" y2="238" style="animation-delay:0.5s"/><line class="drop" x1="188" y1="222" x2="183" y2="238" style="animation-delay:0.2s"/><line class="drop" x1="218" y1="222" x2="213" y2="238" style="animation-delay:0.8s"/><line class="drop" x1="248" y1="222" x2="243" y2="238" style="animation-delay:0.35s"/></g>
+      </svg>
+    </div>
+  </section>
+
+  <section class="kpis" aria-label="Ringkasan proyek">
+    <article class="kpi"><span class="kpi-l">Stasiun AWS</span><strong>10</strong><small>di Jawa Timur</small></article>
+    <article class="kpi"><span class="kpi-l">Rentang prakiraan</span><strong>10–60</strong><small>menit, per 10 menit</small></article>
+    <article class="kpi"><span class="kpi-l">Algoritma</span><strong>2</strong><small>CNN-LSTM dan ANFIS</small></article>
+    <article class="kpi"><span class="kpi-l">Periode data</span><strong>1 bulan</strong><small>9 Nov – 9 Des 2025</small></article>
+  </section>
+
+  <section class="sec" id="cara">
+    <p class="sec-label">01 / Cara kerja</p>
+    <h3>Tiga langkah dari data mentah ke peta hujan.</h3>
+    <div class="cols-3">
+      <article class="card tile"><span class="n">01</span><h4>Masukan</h4><p>Data AWS dari 10 stasiun di jawa timur di tambahkan dengan data dari satelit himawari-9.</p></article>
+      <article class="card tile"><span class="n">02</span><h4>Model</h4><p>CNN-LSTM dan ANFIS dilatih dengan label dan pembagian waktu yang sama.</p></article>
+      <article class="card tile"><span class="n">03</span><h4>Keluaran</h4><p>Kelas hujan per 10 menit: tidak hujan (&lt; 0,2 mm), ringan (0,2–2,0 mm), atau lebat (≥ 2,0 mm).</p></article>
+    </div>
+  </section>
+
+  <section class="sec" id="algoritma">
+    <p class="sec-label">02 / Algoritma</p>
+    <h3>Dua pendekatan, satu cara menilai.</h3>
+    <div class="cols-2">
+      <article class="card tile"><span class="tag">Deep learning</span><h4>CNN-LSTM</h4><p>Konvolusi 1D, LSTM, dan attention dengan keluaran ordinal tiga kelas untuk enam langkah ke depan.</p></article>
+      <article class="card tile"><span class="tag">Neuro-fuzzy</span><h4>ANFIS</h4><p>Aturan fuzzy JIKA–MAKA (Takagi-Sugeno). Setiap prediksi dapat ditelusuri ke aturan yang mengaktifkannya.</p></article>
+    </div>
+  </section>
+
+  <section class="sec">
+    <p class="sec-label">03 / Isi dashboard</p>
+    <h3>Semua yang dibutuhkan dalam satu halaman.</h3>
+    <div class="feat">
+      <div><b>Peta &amp; timeline</b><span>T−60 hingga T+60 menit, dengan mode putar.</span></div>
+      <div><b>Tabel</b><span>Kelas hujan semua stasiun sekaligus.</span></div>
+      <div><b>Tren</b><span>Prediksi dibandingkan dengan data aktual.</span></div>
+      <div><b>Evaluasi</b><span>CSI, POD, FAR, dan baseline per stasiun.</span></div>
+      <div><b>Cuaca terkini</b><span>Pembanding dari Open-Meteo.</span></div>
+      <div><b>Ekspor</b><span>CSV dan grafik PNG.</span></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <p class="sec-label">04 / Peringatan</p>
+    <h3>Baca prakiraan dengan hati-hati.</h3>
+    <div class="warn-grid">
+      <article class="warn-card"><span class="warn-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.4v.1"/></svg></span><h4>Prakiraan tidak selalu benar</h4><p>Model hanya memperkirakan. Pada data uji, sehingga hujan bisa turun walau tidak diprediksi, atau sebaliknya.</p></article>
+      <article class="warn-card"><span class="warn-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.4v.1"/></svg></span><h4>Hujan lebat paling sulit diprediksi</h4><p>Kejadiannya jarang (sekitar 1% data) sehingga peringatan hujan lebat sering meleset.</p></article>
+      <article class="warn-card"><span class="warn-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.4v.1"/></svg></span><h4>Cakupan data terbatas</h4><p>Model dilatih dari satu bulan data (9 Nov – 9 Des 2025) di 10 stasiun, sehingga belum tentu berlaku untuk musim atau lokasi lain.</p></article>
+      <article class="warn-card"><span class="warn-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.4v.1"/></svg></span><h4>Rujuk sumber resmi</h4><p>Untuk keputusan yang menyangkut keselamatan, gunakan peringatan dini resmi dari BMKG. Website ini adalah prototipe penelitian.</p></article>
+    </div>
+  </section>
+
+  <section class="sec end-cta">
+    <h3>Siap melihat prakiraannya?</h3>
+    <p>Pilih waktu, jalankan prediksi, dan bandingkan CNN-LSTM dengan ANFIS langsung di peta.</p>
+    <a class="btn btn-primary" href="dashboard.html">Buka dashboard</a>
+  </section>
+
+  <footer class="foot-home"><span>Proyek Sains Data Kelompok 11</span><span>PROSADA · Sains Data</span></footer>
+</main>
+
+<script>
+(function () {
+  var b = document.getElementById('btnTheme'), p = document.getElementById('themeIc');
+  var moon = 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z';
+  var sun = 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8';
+  function paint() { p.setAttribute('d', document.documentElement.getAttribute('data-theme') === 'dark' ? sun : moon); }
+  b.addEventListener('click', function () {
+    var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('prosada.theme', t); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>PROSADA - Prediksi Hujan Jawa Timur</title>
+<meta name="description" content="Nowcasting hujan 10-60 menit di 10 stasiun AWS Jawa Timur dengan CNN-LSTM dan ANFIS.">
+<script>
+  (function () {
+    var t = 'light';
+    try {
+      t = localStorage.getItem('prosada.theme') ||
+        (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch (e) {}
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css?v=6">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.800 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.500 2.800 19.500h18.400L12 3.500z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4.500M12 17.200v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500 10 17.500 19 7.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.500 11 12 15.500 16.500 11M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.500-3.500M4 5v3.500h3.500M4 13a8 8 0 0 0 14.500 3.500M20 19v-3.500h-3.500" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.500h6L10 21l9-11h-6.500z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main">Lewati ke konten</a>
+
+<header class="topbar">
+  <button class="icon-btn only-desktop" id="btnSide" aria-label="Sembunyikan panel kontrol" aria-pressed="false" title="Sembunyikan/tampilkan panel"><svg class="ic"><use href="#i-menu"/></svg></button>
+  <button class="icon-btn only-mobile" id="btnMenu" aria-label="Buka panel kontrol"><svg class="ic"><use href="#i-menu"/></svg></button>
+  <a class="brand" href="./" aria-label="Beranda PROSADA">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <circle class="sun" cx="28" cy="13" r="6"/>
+      <path class="cloud" d="M11 33h17a6.5 6.5 0 0 0 .8-12.95A9 9 0 0 0 11.6 21.2 6 6 0 0 0 11 33z"/>
+    </svg>
+    <div class="brand-text">
+      <h1>PROSADA</h1>
+      <p>nowcasting hujan · jawa timur</p>
+    </div>
+  </a>
+  <div class="topbar-right">
+    <div class="status-pill" id="apiStatus"><i></i><span>Menghubungkan…</span></div>
+    <button class="icon-btn" id="btnTheme" aria-label="Ganti tema"></button>
+  </div>
+</header>
+
+<div class="shell">
+  <div class="scrim" id="scrim"></div>
+
+  <aside class="sidebar" id="sidebar" aria-label="Panel kontrol">
+    <div class="side-head only-mobile">
+      <strong>Kontrol</strong>
+      <button class="icon-btn" id="btnCloseMenu" aria-label="Tutup panel"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+
+    <section class="side-sec">
+      <h2>Algoritma</h2>
+      <div class="algo-list" id="algoList" role="radiogroup" aria-label="Pilih algoritma">
+        <div class="empty-mini">Memuat daftar algoritma…</div>
+      </div>
+    </section>
+
+    <section class="side-sec">
+      <h2>Waktu prediksi</h2>
+      <label class="field">
+        <span>Tanggal</span>
+        <input type="date" id="inpDate">
+      </label>
+      <div class="field">
+        <span>Jam (WIB)</span>
+        <div class="stepper">
+          <button class="icon-btn" id="btnPrev" aria-label="Waktu sebelumnya"><svg class="ic"><use href="#i-prev"/></svg></button>
+          <select id="selTime" aria-label="Jam"></select>
+          <button class="icon-btn" id="btnNext" aria-label="Waktu berikutnya"><svg class="ic"><use href="#i-next"/></svg></button>
+        </div>
+        <small class="hint" id="timeHint">–</small>
+      </div>
+      <button class="btn btn-primary btn-block" id="btnPredict">
+        <span class="spin hidden"></span><span class="btn-label">Jalankan prediksi</span>
+      </button>
+    </section>
+
+    <section class="side-sec">
+      <div class="sec-row">
+        <h2>Wilayah</h2>
+        <div class="mini-actions">
+          <button class="link-btn" id="btnSelAll">Semua</button>
+          <button class="link-btn" id="btnSelNone">Kosongkan</button>
+        </div>
+      </div>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <section class="side-sec grow">
+      <h2>Puncak risiko 60 menit ke depan</h2>
+      <div class="station-list" id="stationList"></div>
+    </section>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="banner hidden" id="banner" role="status"></div>
+
+    <section class="page-title">
+      <div class="pt-text">
+        <h2>Prakiraan kelas hujan <mark>10 – 60 menit</mark> ke depan di jawa timur</h2>
+        <p>Dari data AWS dan satelit Himawari-9. Dua algoritma, CNN-LSTM dan ANFIS, dapat dibandingkan langsung.</p>
+      </div>
+      <svg class="pt-ic" viewBox="0 0 96 72" aria-hidden="true">
+      <circle cx="62" cy="26" r="13" fill="var(--c-act)"/><g class="rays" stroke="var(--c-act)" stroke-width="3" stroke-linecap="round" style="transform-origin:62px 26px"><line x1="62" y1="7" x2="62" y2="1" transform="rotate(0 62 26)"/><line x1="62" y1="7" x2="62" y2="1" transform="rotate(45 62 26)"/><line x1="62" y1="7" x2="62" y2="1" transform="rotate(90 62 26)"/><line x1="62" y1="7" x2="62" y2="1" transform="rotate(135 62 26)"/><line x1="62" y1="7" x2="62" y2="1" transform="rotate(180 62 26)"/><line x1="62" y1="7" x2="62" y2="1" transform="rotate(225 62 26)"/><line x1="62" y1="7" x2="62" y2="1" transform="rotate(270 62 26)"/><line x1="62" y1="7" x2="62" y2="1" transform="rotate(315 62 26)"/></g>
+      <g fill="var(--surface)"><circle cx="30" cy="46" r="13"/><circle cx="46" cy="38" r="17"/><circle cx="62" cy="48" r="11"/><rect x="18" y="46" width="56" height="14" rx="7"/></g>
+    </svg>
+    </section>
+
+    <section class="kpis" id="kpis" aria-label="Ringkasan">
+      <article class="kpi">
+        <span class="kpi-l">Waktu prediksi</span>
+        <strong id="kpiTime">–</strong>
+        <small id="kpiDate">Belum ada prediksi</small>
+      </article>
+      <article class="kpi">
+        <span class="kpi-l">Stasiun AWS</span>
+        <strong id="kpiAws">–</strong>
+        <small id="kpiAwsSub">Stasiun terpantau</small>
+      </article>
+      <article class="kpi">
+        <span class="kpi-l">Akurasi T+10 … T+60</span>
+        <strong id="kpiAcc">–</strong>
+        <small id="kpiAccSub">–</small>
+      </article>
+      <article class="kpi" id="kpiHeavyCard">
+        <span class="kpi-l">Potensi hujan lebat</span>
+        <strong id="kpiHeavy">–</strong>
+        <small id="kpiHeavySub">–</small>
+      </article>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="Tampilan">
+      <button class="tab active" role="tab" id="tabbtn-map" aria-controls="tab-map" aria-selected="true" data-tab="map">Peta</button>
+      <button class="tab" role="tab" id="tabbtn-table" aria-controls="tab-table" aria-selected="false" tabindex="-1" data-tab="table">Tabel</button>
+      <button class="tab" role="tab" id="tabbtn-trend" aria-controls="tab-trend" aria-selected="false" tabindex="-1" data-tab="trend">Tren</button>
+      <button class="tab" role="tab" id="tabbtn-eval" aria-controls="tab-eval" aria-selected="false" tabindex="-1" data-tab="eval">Evaluasi 10 stasiun</button>
+      <button class="tab" role="tab" id="tabbtn-rt" aria-controls="tab-rt" aria-selected="false" tabindex="-1" data-tab="rt">Cuaca terkini</button>
+      <button class="tab" role="tab" id="tabbtn-export" aria-controls="tab-export" aria-selected="false" tabindex="-1" data-tab="export">Ekspor</button>
+    </div>
+
+    <section class="tabpanel" id="tab-map" role="tabpanel" aria-labelledby="tabbtn-map">
+      <div class="map-grid">
+        <div class="card map-card" id="mapCard">
+          <div id="map" aria-label="Peta prediksi hujan"></div>
+          <div class="map-overlay" id="mapOverlay">Memuat data…</div>
+        </div>
+        <div class="card timeline">
+          <div class="tl-head">
+            <div>
+              <h3 id="tlTitle">T+10 menit</h3>
+              <p class="muted" id="tlSub">–</p>
+            </div>
+            <span class="badge" id="tlBadge">Prediksi model</span>
+            <div class="seg" data-seg="mode" role="group" aria-label="Sumber data peta">
+              <button class="active" data-mode="pred">Prediksi</button>
+              <button data-mode="actual">Aktual</button>
+            </div>
+          </div>
+          <div class="tl-ctrl">
+            <button class="icon-btn round" id="btnPlay" aria-label="Putar animasi"></button>
+            <div class="range-wrap">
+              <input type="range" id="rngTime" min="0" max="11" step="1" value="6" aria-label="Geser waktu">
+              <div class="ticks" id="ticks"></div>
+            </div>
+          </div>
+          <div id="alertInline"></div>
+          <p class="tl-note"><span class="dot-obs"></span>Enam titik pertama adalah observasi yang menjadi input model.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="tabpanel hidden" id="tab-table" role="tabpanel" aria-labelledby="tabbtn-table">
+      <div class="card"><div class="table-wrap" id="tableWrap"></div></div>
+    </section>
+
+    <section class="tabpanel hidden" id="tab-trend" role="tabpanel" aria-labelledby="tabbtn-trend">
+      <div class="grid-2" id="trendGrid"></div>
+    </section>
+
+    <section class="tabpanel hidden" id="tab-eval" role="tabpanel" aria-labelledby="tabbtn-eval">
+      <div id="evalBox"></div>
+    </section>
+
+    <section class="tabpanel hidden" id="tab-rt" role="tabpanel" aria-labelledby="tabbtn-rt">
+      <div class="rt-bar">
+        <p class="muted">Data cuaca Open-Meteo untuk wilayah yang dipilih.</p>
+        <button class="btn btn-ghost btn-sm" data-act="rt-refresh"><svg class="ic"><use href="#i-refresh"/></svg> Muat ulang</button>
+      </div>
+      <div class="grid-2" id="rtGrid"></div>
+    </section>
+
+    <section class="tabpanel hidden" id="tab-export" role="tabpanel" aria-labelledby="tabbtn-export">
+      <div class="grid-3" id="exportBox"></div>
+    </section>
+
+    <footer class="foot">Proyek Sains Data Kelompok 11 · Sains Data</footer>
+  </main>
+</div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/chart.umd.js"></script>
+<script src="app.js?v=6"></script>
+</body>
+</html>
