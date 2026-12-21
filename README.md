@@ -12,7 +12,7 @@ baseline persistensi ("ulangi hujan terakhir").
 - **Peta dan linimasa** T−60 hingga T+60 menit, tombol putar, mode Prediksi dan Aktual
 - **Dua algoritma** (CNN-LSTM dan ANFIS) yang dapat dipilih dan dibandingkan langsung
 - **Tabel, tren, dan ekspor** (CSV dan grafik PNG)
-- **Halaman evaluasi** per stasiun: akurasi, CSI, POD, FAR, bias, matriks kebingungan, CSI per horizon, aturan fuzzy, dan perbandingan dengan baseline
+- **Halaman evaluasi** per stasiun: akurasi, CSI, POD, FAR, bias, confusion matrix, CSI per horizon, aturan fuzzy, dan perbandingan dengan baseline
 - **Cuaca terkini** per kabupaten/kota sebagai pembanding (Open-Meteo)
 - Mode terang dan gelap, responsif untuk layar ponsel
 

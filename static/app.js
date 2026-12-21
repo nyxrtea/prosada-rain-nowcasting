@@ -1098,7 +1098,7 @@
         <div class="card ev-card"><h3>CSI hujan per stasiun</h3><div class="ev-chart"><canvas id="evBar"></canvas></div></div>
         <div class="card ev-card"><h3>Ketepatan menurut jarak waktu</h3><div class="ev-chart"><canvas id="evHor"></canvas></div></div>
       </div>
-      <div class="card ev-card"><h3>Matriks kebingungan (semua stasiun)</h3>${confusion(m.confusion)}</div>`);
+      <div class="card ev-card"><h3>Confusion Matrix (semua stasiun)</h3>${confusion(m.confusion)}</div>`);
     if (ev.loso) host.insertAdjacentHTML('beforeend', losoCard(ev));
     if (id === 'anfis') anfisExtras(host, ev);
   }
