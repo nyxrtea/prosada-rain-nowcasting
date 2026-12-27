@@ -56,22 +56,21 @@ awal hujan. Hujan lebat hanya sekitar 1% data, sehingga skor kelas ini tidak sta
 ```
 .
 ├── main.py                      # backend FastAPI: model, prediksi, API, serve frontend
-├── requirements.txt
+├── requirements.txt             # paket untuk main.py dan build_static.py
+├── build_static.py              # menghitung semua hasil ke static/data/*.json (untuk hosting statis)
+├── vercel.json, .vercelignore   # konfigurasi Vercel: header keamanan dan cache
 ├── static/
 │   ├── index.html               # beranda
 │   ├── dashboard.html           # dashboard
 │   ├── style.css, home.css      # tema terang/gelap, responsif
 │   ├── app.js                   # logika dashboard (peta, linimasa, tabel, grafik, ekspor)
+│   ├── data/                    # hasil prediksi dan evaluasi (dibuat oleh build_static.py)
 │   └── vendor/                  # Leaflet, Chart.js, font (tanpa CDN)
 ├── anfis.py, anfis_sc.py        # model ANFIS (inferensi dan subtractive clustering)
 ├── train_anfis.py               # utilitas data dan pelatihan ANFIS
 ├── train_anfis_best.py          # seleksi fitur, pemilihan radius, pelatihan ANFIS terbaik
 ├── cnn_lstm_numpy.py            # inferensi CNN-LSTM dengan NumPy
 ├── cnn_eval.py                  # evaluasi CNN-LSTM
-├── bandingkan_model.py          # perbandingan ANFIS vs CNN-LSTM vs baseline
-├── proses_data.ipynb            # praproses data dan pelatihan CNN-LSTM
-├── ANFIS_vs_CNN-LSTM_Jatim.ipynb# perbandingan, selang kepercayaan, uji silang
-├── data.csv                     # data gabungan AWS + Himawari-9
 ├── X_full_seq2seq.npy, metadata_full_seq2seq.csv, scaler_jatim_final.pkl
 ├── model_cnn_lstm_adil.h5       # bobot CNN-LSTM
 ├── anfis_best.npz               # parameter ANFIS terbaik
@@ -84,8 +83,8 @@ awal hujan. Hujan lebat hanya sekitar 1% data, sehingga skor kelas ini tidak sta
 Butuh Python 3.10+.
 
 ```bash
-git clone https://github.com/<username>/prosada-nowcasting-jatim.git
-cd prosada-nowcasting-jatim
+git clone https://github.com/nyxrtea/prosada-rain-nowcasting.git
+cd prosada-rain-nowcasting
 
 python -m venv .venv
 source .venv/bin/activate        
@@ -113,7 +112,20 @@ Peta dan cuaca terkini membutuhkan internet (tile peta dan Open-Meteo). Prediksi
 | `GET /api/geojson` | batas wilayah kabupaten/kota |
 | `GET /api/weather?kab=Malang` | cuaca terkini (Open-Meteo, cache 5 menit) |
 
-Dokumentasi interaktif tersedia di `/docs` (Swagger bawaan FastAPI).
+Dokumentasi interaktif tersedia di `/docs` (Swagger bawaan FastAPI). Endpoint ini hanya dipakai pada mode server;
+versi yang dihosting memakai berkas statis (lihat bagian berikut).
+
+## Hosting statis (disarankan untuk publik)
+
+Data proyek tetap (9 Nov – 9 Des 2025), jadi semua prediksi dan evaluasi dihitung **sekali** ke `static/data/*.json`.
+Situs lalu berupa berkas statis tanpa server Python: lebih cepat, tanpa cold start, dan tanpa permukaan serangan server.
+
+```bash
+python build_static.py        # ulangi bila data atau model berubah, lalu commit static/data/
+```
+
+`static/app.js` membaca `data/*.json` bila `STATIC_MODE = true` (bawaan). Ubah ke `false` untuk memakai API `main.py`.
+Cuaca terkini diambil langsung dari browser ke Open-Meteo. Deploy ke Vercel: lihat `PANDUAN_DEPLOY.md`.
 
 ## Melatih ulang
 
@@ -122,8 +134,7 @@ python train_anfis_best.py
 python cnn_eval.py           
 ```
 
-Pelatihan CNN-LSTM dan praproses data ada di `proses_data.ipynb`; perbandingan lengkap beserta uji statistik
-(bootstrap per blok stasiun-hari dan uji silang per blok hari) ada di `ANFIS_vs_CNN-LSTM_Jatim.ipynb`.
+Setelah melatih ulang, jalankan `python build_static.py` agar situs memakai hasil terbaru.
 
 ## Keterbatasan
 

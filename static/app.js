@@ -81,7 +81,96 @@
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
 
+  // ---------------------------------------------------------------------------------------------
+  // Sumber data. STATIC_MODE = true: semua hasil dibaca dari berkas JSON di /data (dibuat oleh
+  // `python build_static.py`), tanpa server Python. Ubah ke false untuk memakai API FastAPI (`python main.py`).
+  // ---------------------------------------------------------------------------------------------
+  const STATIC_MODE = true;
+  const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast';
+  const KAB_COORDS = {
+    Sidoarjo: [-7.45, 112.72], Banyuwangi: [-8.22, 114.37], Batu: [-7.87, 112.52],
+    Probolinggo: [-7.75, 113.22], Sumenep: [-7.02, 113.87], Malang: [-7.98, 112.63],
+    Kediri: [-7.82, 112.02], Pasuruan: [-7.65, 112.90], Tuban: [-6.90, 112.05], Lumajang: [-7.92, 112.96],
+  };
+  const WEATHER_TTL_MS = 300000;
+  const staticCache = new Map();
+  const weatherCache = new Map();
+
+  async function getJson(url) {
+    if (staticCache.has(url)) return staticCache.get(url);
+    let res;
+    try {
+      res = await fetch(url);
+    } catch (e) {
+      throw new Error('Tidak dapat memuat data. Periksa koneksi internet Anda lalu muat ulang halaman.');
+    }
+    if (!res.ok) throw new Error(res.status === 404 ? 'Data untuk pilihan ini tidak tersedia.' : `Gagal memuat data (${res.status}).`);
+    const data = await res.json();
+    staticCache.set(url, data);
+    return data;
+  }
+
+  async function apiWeather(kab) {
+    if (!Object.prototype.hasOwnProperty.call(KAB_COORDS, kab)) throw new Error(`Koordinat untuk '${kab}' tidak tersedia.`);
+    const hit = weatherCache.get(kab);
+    if (hit && Date.now() - hit.t < WEATHER_TTL_MS) return hit.v;
+    const [lat, lon] = KAB_COORDS[kab];
+    const q = new URLSearchParams({
+      latitude: lat, longitude: lon,
+      current: 'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code',
+      hourly: 'precipitation,temperature_2m,relative_humidity_2m', forecast_hours: 12,
+      timezone: 'Asia/Jakarta', wind_speed_unit: 'kmh',
+    });
+    let data;
+    try {
+      const res = await fetch(`${OPEN_METEO_URL}?${q}`);
+      if (!res.ok) throw new Error('bad status');
+      data = await res.json();
+    } catch (e) {
+      throw new Error('Gagal mengambil data dari Open-Meteo. Coba lagi nanti.');
+    }
+    const cur = data.current || {}, hourly = data.hourly || {};
+    const payload = {
+      kab, updated: cur.time,
+      current: { temperature: cur.temperature_2m, humidity: cur.relative_humidity_2m, precipitation: cur.precipitation, wind: cur.wind_speed_10m, code: cur.weather_code },
+      hourly: { time: hourly.time || [], precipitation: hourly.precipitation || [], temperature: hourly.temperature_2m || [], humidity: hourly.relative_humidity_2m || [] },
+    };
+    weatherCache.set(kab, { t: Date.now(), v: payload });
+    return payload;
+  }
+
+  async function apiStatic(path, params = {}) {
+    const isId = (v, re) => typeof v === 'string' && re.test(v);
+    switch (path) {
+      case '/api/meta': return getJson('data/meta.json');
+      case '/api/geojson': return getJson('data/geojson.json');
+      case '/api/algorithms': return getJson('data/algorithms.json');
+      case '/api/times': {
+        const all = await getJson('data/times.json');
+        return { date: params.date, times: all[params.date] || [] };
+      }
+      case '/api/predict': {
+        const { date, time, algo } = params;
+        if (!isId(date, /^\d{4}-\d{2}-\d{2}$/) || !isId(time, /^\d{2}:\d{2}$/)) throw new Error('Format tanggal/jam tidak valid.');
+        if (!isId(algo, /^[a-z_]+$/)) throw new Error(`Algoritma '${algo}' tidak dikenal.`);
+        let day;
+        try { day = await getJson(`data/predict/${algo}/${date}.json`); }
+        catch (e) { throw new Error('Tidak ada data untuk waktu yang dipilih.'); }
+        if (!day[time]) throw new Error('Tidak ada data untuk waktu yang dipilih.');
+        return day[time];
+      }
+      case '/api/evaluation': {
+        const algo = params.algo || 'anfis';
+        if (!isId(algo, /^[a-z_]+$/)) throw new Error(`Algoritma '${algo}' tidak dikenal.`);
+        return getJson(`data/evaluation_${algo}.json`);
+      }
+      case '/api/weather': return apiWeather(params.kab);
+      default: throw new Error('Permintaan tidak dikenal.');
+    }
+  }
+
   async function api(path, params) {
+    if (STATIC_MODE) return apiStatic(path, params);
     const url = new URL(path, window.location.origin);
     if (params) Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
     let res;
@@ -1208,7 +1297,7 @@
     const val = (n, k) => { const b = pickBlock(r.ev, n, view); return b && b.model && b.model.n ? (k === 'm' ? b.model.wet.csi : b.persistence.wet.csi) : null; };
     mk('evBar', { type: 'bar', data: { labels: names, datasets: [
       { label: algoName(r.id), data: names.map((n) => val(n, 'm')), backgroundColor: r.id === 'anfis' ? primary : cCnn(), borderRadius: 3 },
-      { label: 'Baseline (ulangi hujan terakhir)', data: names.map((n) => val(n, 'b')), backgroundColor: grey, borderRadius: 3 }] },
+      { label: 'Baseline', data: names.map((n) => val(n, 'b')), backgroundColor: grey, borderRadius: 3 }] },
       options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, max: 1, grid } }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } } } });
     const o = pickBlock(r.ev, null, view);
     if (o && o.horizon) {
@@ -1281,9 +1370,9 @@
       state.algo = pick;
       state.evalView = pick || 'anfis';
       renderAlgos();
-      setApiStatus('ok', 'Server siap');
+      setApiStatus('ok', STATIC_MODE ? 'Data siap' : 'Server siap');
     } catch (e) {
-      setApiStatus('err', 'Server tidak terhubung');
+      setApiStatus('err', STATIC_MODE ? 'Data gagal dimuat' : 'Server tidak terhubung');
       showBanner('error', e.message);
       state.emptyMsg = 'Tidak dapat memuat data.';
       updateOverlay();

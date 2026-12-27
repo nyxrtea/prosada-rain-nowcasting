@@ -1,0 +1,7 @@
+# berkas pelatihan tidak perlu diunggah; situs hanya memakai folder static/
+*.npy
+*.h5
+*.npz
+*.pkl
+metadata_full_seq2seq.csv
+__pycache__/

@@ -1,0 +1,11 @@
+# Dibutuhkan untuk menjalankan main.py (mode server) dan build_static.py (membuat data statis).
+# Situs yang dihosting di Vercel TIDAK memakai berkas ini.
+numpy>=1.24
+pandas>=2.0
+h5py>=3.8
+joblib>=1.2
+scikit-learn>=1.2      # scaler_jatim_final.pkl dibuat dengan 1.2.2; versi lain hanya memberi peringatan
+geopandas>=0.14        # membaca TopoJSON peta
+fastapi>=0.110
+uvicorn>=0.27
+requests>=2.31
